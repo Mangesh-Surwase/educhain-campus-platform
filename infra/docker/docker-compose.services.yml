@@ -1,0 +1,448 @@
+name: educhain
+
+services:
+  discovery-server:
+    build:
+      context: ../..
+      dockerfile: backend/platform/discovery-server/Dockerfile
+    container_name: educhain-discovery-server
+    environment:
+      SERVER_PORT: 8761
+      EUREKA_HOST: discovery-server
+      JAVA_TOOL_OPTIONS: "-Xms96m -Xmx192m"
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  auth-service:
+    build:
+      context: ../..
+      dockerfile: backend/services/auth-service/Dockerfile
+    container_name: educhain-auth-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8081
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth_user}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_dev_pass}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-educhain}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-educhain_mq_dev}
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+      MAIL_FROM: ${MAIL_FROM:-no-reply@educhain.local}
+      EUREKA_HOST: discovery-server
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-college.edu.in}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@college.edu.in}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-ChangeMeAdmin123!}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_secret_change_in_prod_32chars_min}
+      COOKIE_SECURE: "false"
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  user-service:
+    build:
+      context: ../..
+      dockerfile: backend/services/user-service/Dockerfile
+    container_name: educhain-user-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8082
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      USER_DB_USER: ${USER_DB_USER:-user_user}
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD:-user_dev_pass}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-educhain}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-educhain_mq_dev}
+      EUREKA_HOST: discovery-server
+      JWKS_URI: http://auth-service:8081/api/auth/.well-known/jwks.json
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_PUBLIC_ENDPOINT: http://localhost:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-educhain_minio}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-educhain_minio_secret}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_secret_change_in_prod_32chars_min}
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+    ports:
+      - "8082:8082"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  skill-service:
+    build:
+      context: ../..
+      dockerfile: backend/services/skill-service/Dockerfile
+    container_name: educhain-skill-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8083
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      SKILL_DB_USER: ${SKILL_DB_USER:-skill_user}
+      SKILL_DB_PASSWORD: ${SKILL_DB_PASSWORD:-skill_dev_pass}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-educhain}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-educhain_mq_dev}
+      EUREKA_HOST: discovery-server
+      USER_SERVICE_URL: http://user-service:8082
+      JWKS_URI: http://auth-service:8081/api/auth/.well-known/jwks.json
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_secret_change_in_prod_32chars_min}
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  exchange-service:
+    build:
+      context: ../..
+      dockerfile: backend/services/exchange-service/Dockerfile
+    container_name: educhain-exchange-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      skill-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8084
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      EXCHANGE_DB_USER: ${EXCHANGE_DB_USER:-exchange_user}
+      EXCHANGE_DB_PASSWORD: ${EXCHANGE_DB_PASSWORD:-exchange_dev_pass}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-educhain}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-educhain_mq_dev}
+      EUREKA_HOST: discovery-server
+      USER_SERVICE_URL: http://user-service:8082
+      SKILL_SERVICE_URL: http://skill-service:8083
+      CREDIT_SERVICE_URL: http://credit-service:8086
+      JWKS_URI: http://auth-service:8081/api/auth/.well-known/jwks.json
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_secret_change_in_prod_32chars_min}
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+    ports:
+      - "8084:8084"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+
+  session-service:
+    build:
+      context: ../..
+      dockerfile: backend/services/session-service/Dockerfile
+    container_name: educhain-session-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      exchange-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8085
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      SESSION_DB_USER: ${SESSION_DB_USER:-session_user}
+      SESSION_DB_PASSWORD: ${SESSION_DB_PASSWORD:-session_dev_pass}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-educhain}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-educhain_mq_dev}
+      EUREKA_HOST: discovery-server
+      USER_SERVICE_URL: http://user-service:8082
+      EXCHANGE_SERVICE_URL: http://exchange-service:8084
+      JWKS_URI: http://auth-service:8081/api/auth/.well-known/jwks.json
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_secret_change_in_prod_32chars_min}
+      JITSI_DOMAIN: ${JITSI_DOMAIN:-meet.jit.si}
+      JITSI_JWT_ENABLED: ${JITSI_JWT_ENABLED:-false}
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+    ports:
+      - "8085:8085"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8085/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+
+  credit-service:
+    build:
+      context: ../..
+      dockerfile: backend/services/credit-service/Dockerfile
+    container_name: educhain-credit-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8086
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      CREDIT_DB_USER: ${CREDIT_DB_USER:-credit_user}
+      CREDIT_DB_PASSWORD: ${CREDIT_DB_PASSWORD:-credit_dev_pass}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-educhain}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-educhain_mq_dev}
+      EUREKA_HOST: discovery-server
+      USER_SERVICE_URL: http://user-service:8082
+      SKILL_SERVICE_URL: http://skill-service:8083
+      SESSION_SERVICE_URL: http://session-service:8085
+      JWKS_URI: http://auth-service:8081/api/auth/.well-known/jwks.json
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_secret_change_in_prod_32chars_min}
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+    ports:
+      - "8086:8086"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8086/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+
+  communication-service:
+    build:
+      context: ../..
+      dockerfile: backend/services/communication-service/Dockerfile
+    container_name: educhain-communication-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8088
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      COMM_DB_USER: ${COMM_DB_USER:-comm_user}
+      COMM_DB_PASSWORD: ${COMM_DB_PASSWORD:-comm_dev_pass}
+      MONGO_HOST: mongo
+      MONGO_PORT: 27017
+      MONGO_DB: ${MONGO_DB:-educhain_comm}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-educhain}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-educhain_mq_dev}
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+      MAIL_FROM: ${MAIL_FROM:-no-reply@educhain.local}
+      FRONTEND_BASE_URL: ${STUDENT_ORIGIN:-http://localhost:5173}
+      EUREKA_HOST: discovery-server
+      USER_SERVICE_URL: http://user-service:8082
+      JWKS_URI: http://auth-service:8081/api/auth/.well-known/jwks.json
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_secret_change_in_prod_32chars_min}
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+    ports:
+      - "8088:8088"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8088/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+
+  mentorship-service:
+    build:
+      context: ../..
+      dockerfile: backend/services/mentorship-service/Dockerfile
+    container_name: educhain-mentorship-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      session-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8087
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MENTORSHIP_DB_USER: ${MENTORSHIP_DB_USER:-mentorship_user}
+      MENTORSHIP_DB_PASSWORD: ${MENTORSHIP_DB_PASSWORD:-mentorship_dev_pass}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-educhain}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-educhain_mq_dev}
+      EUREKA_HOST: discovery-server
+      USER_SERVICE_URL: http://user-service:8082
+      SKILL_SERVICE_URL: http://skill-service:8083
+      SESSION_SERVICE_URL: http://session-service:8085
+      JWKS_URI: http://auth-service:8081/api/auth/.well-known/jwks.json
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_secret_change_in_prod_32chars_min}
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+    ports:
+      - "8087:8087"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8087/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+
+  admin-service:
+    build:
+      context: ../..
+      dockerfile: backend/services/admin-service/Dockerfile
+    container_name: educhain-admin-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8089
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      ADMIN_DB_USER: ${ADMIN_DB_USER:-admin_user}
+      ADMIN_DB_PASSWORD: ${ADMIN_DB_PASSWORD:-admin_dev_pass}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-educhain}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-educhain_mq_dev}
+      EUREKA_HOST: discovery-server
+      MENTORSHIP_SERVICE_URL: http://mentorship-service:8087
+      JWKS_URI: http://auth-service:8081/api/auth/.well-known/jwks.json
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_secret_change_in_prod_32chars_min}
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+    ports:
+      - "8089:8089"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8089/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+
+  api-gateway:
+    build:
+      context: ../..
+      dockerfile: backend/platform/api-gateway/Dockerfile
+    container_name: educhain-api-gateway
+    depends_on:
+      redis:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      EUREKA_HOST: discovery-server
+      GATEWAY_JWT_ENABLED: "true"
+      JWKS_URI: http://auth-service:8081/api/auth/.well-known/jwks.json
+      STUDENT_ORIGIN: ${STUDENT_ORIGIN:-http://localhost:5173}
+      MENTOR_ORIGIN: ${MENTOR_ORIGIN:-http://localhost:5174}
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://localhost:5175}
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m"
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s

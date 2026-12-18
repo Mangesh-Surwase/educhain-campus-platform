@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>EduChain Email Verification</title>
+</head>
+<body style="font-family: Arial, sans-serif; color: #1e293b; line-height: 1.5;">
+<div style="max-width: 520px; margin: 24px auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
+    <h2 style="margin-top: 0; color: #4f46e5;">EduChain Campus Verification</h2>
+    <p>Hello <strong th:text="${fullName}">Student</strong>,</p>
+    <p>Use the 6-digit verification code below to activate your <span th:text="${portal}">student</span> account:</p>
+    <div style="font-size: 28px; font-weight: bold; letter-spacing: 6px; padding: 12px 16px; background: #f8fafc; border-radius: 6px; text-align: center; margin: 16px 0;"
+         th:text="${otpCode}">123456</div>
+    <p style="font-size: 13px; color: #64748b;">
+        This code expires in <strong>10 minutes</strong>. Do not share it with anyone.
+    </p>
+</div>
+</body>
+</html>

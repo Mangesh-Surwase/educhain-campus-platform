@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:educhain_auth_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+
+eureka:
+  client:
+    enabled: false
+
+educhain:
+  auth:
+    outbox-relay-enabled: false
+    seed-admin:
+      email: admin@college.edu.in
+      password: SuperAdminStrongPass123!
+      full-name: Faculty Coordinator

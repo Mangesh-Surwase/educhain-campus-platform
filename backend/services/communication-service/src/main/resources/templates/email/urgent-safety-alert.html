@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="${title}">EduChain Urgent Safety Alert</title>
+</head>
+<body style="margin: 0; padding: 24px; background: #F7F9FC; font-family: Arial, sans-serif; color: #161D2B; line-height: 1.55;">
+<div style="max-width: 560px; margin: 0 auto; background: #FFFFFF; border: 2px solid #CB8B59; border-radius: 16px; overflow: hidden;">
+    <div style="background: #1E2738; padding: 20px 24px; color: #FFFFFF; border-bottom: 4px solid #CB8B59;">
+        <div style="font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #FDE4BC; font-weight: bold;">
+            Urgent Campus Safety Notice
+        </div>
+        <h2 style="margin: 6px 0 0; font-size: 20px; color: #FFFFFF;" th:text="${title}">Safety Incident Reported</h2>
+    </div>
+    <div style="padding: 24px;">
+        <p style="margin-top: 0;">Attention <strong th:text="${recipientName}">Faculty Safety Admin</strong>,</p>
+        <div style="background: #FDE4BC; color: #161D2B; padding: 14px 16px; border-radius: 10px; font-size: 14px; margin: 16px 0;"
+             th:text="${body}">
+            Safety report details.
+        </div>
+        <div style="margin: 24px 0;">
+            <a th:href="${actionUrl}"
+               style="display: inline-block; background: #CB8B59; color: #FFFFFF; text-decoration: none; font-weight: bold; padding: 12px 20px; border-radius: 10px;">
+                Review Incident Immediately
+            </a>
+        </div>
+        <p style="margin-bottom: 0; font-size: 12px; color: #7D93B2;">
+            Safety alerts bypass quiet-hour filters automatically.
+        </p>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,101 @@
+name: educhain
+
+services:
+  mysql:
+    image: mysql:8
+    container_name: educhain-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-educhain_root_dev}
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth_user}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_dev_pass}
+      USER_DB_USER: ${USER_DB_USER:-user_user}
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD:-user_dev_pass}
+      SKILL_DB_USER: ${SKILL_DB_USER:-skill_user}
+      SKILL_DB_PASSWORD: ${SKILL_DB_PASSWORD:-skill_dev_pass}
+      EXCHANGE_DB_USER: ${EXCHANGE_DB_USER:-exchange_user}
+      EXCHANGE_DB_PASSWORD: ${EXCHANGE_DB_PASSWORD:-exchange_dev_pass}
+      SESSION_DB_USER: ${SESSION_DB_USER:-session_user}
+      SESSION_DB_PASSWORD: ${SESSION_DB_PASSWORD:-session_dev_pass}
+      CREDIT_DB_USER: ${CREDIT_DB_USER:-credit_user}
+      CREDIT_DB_PASSWORD: ${CREDIT_DB_PASSWORD:-credit_dev_pass}
+      MENTORSHIP_DB_USER: ${MENTORSHIP_DB_USER:-mentorship_user}
+      MENTORSHIP_DB_PASSWORD: ${MENTORSHIP_DB_PASSWORD:-mentorship_dev_pass}
+      COMM_DB_USER: ${COMM_DB_USER:-comm_user}
+      COMM_DB_PASSWORD: ${COMM_DB_PASSWORD:-comm_dev_pass}
+      ADMIN_DB_USER: ${ADMIN_DB_USER:-admin_user}
+      ADMIN_DB_PASSWORD: ${ADMIN_DB_PASSWORD:-admin_dev_pass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ../mysql/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    container_name: educhain-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    container_name: educhain-mongo
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: educhain-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-educhain}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-educhain_mq_dev}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 15s
+      retries: 10
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: educhain-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-educhain_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-educhain_minio_secret}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  mailhog:
+    image: mailhog/mailhog
+    container_name: educhain-mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  mysql_data: {}
+  mongo_data: {}
+  minio_data: {}

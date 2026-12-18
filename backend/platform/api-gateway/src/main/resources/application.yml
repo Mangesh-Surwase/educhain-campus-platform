@@ -1,0 +1,200 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  cloud:
+    gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - ${STUDENT_ORIGIN:http://localhost:5173}
+              - ${MENTOR_ORIGIN:http://localhost:5174}
+              - ${ADMIN_ORIGIN:http://localhost:5175}
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            allowCredentials: true
+            exposedHeaders:
+              - X-Correlation-Id
+      routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 20
+                redis-rate-limiter.burstCapacity: 40
+                key-resolver: "#{@ipKeyResolver}"
+            - name: CircuitBreaker
+              args:
+                name: authCircuitBreaker
+                fallbackUri: forward:/fallback/auth-service
+
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/users/**,/api/files/**,/api/departments/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 100
+                redis-rate-limiter.burstCapacity: 200
+            - name: CircuitBreaker
+              args:
+                name: userCircuitBreaker
+                fallbackUri: forward:/fallback/user-service
+
+        - id: skill-service
+          uri: lb://skill-service
+          predicates:
+            - Path=/api/skills/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 100
+                redis-rate-limiter.burstCapacity: 200
+            - name: CircuitBreaker
+              args:
+                name: skillCircuitBreaker
+                fallbackUri: forward:/fallback/skill-service
+
+        - id: exchange-service
+          uri: lb://exchange-service
+          predicates:
+            - Path=/api/exchanges/**,/api/schedule/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 100
+                redis-rate-limiter.burstCapacity: 200
+            - name: CircuitBreaker
+              args:
+                name: exchangeCircuitBreaker
+                fallbackUri: forward:/fallback/exchange-service
+
+        - id: session-service
+          uri: lb://session-service
+          predicates:
+            - Path=/api/sessions/**,/api/reviews/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 100
+                redis-rate-limiter.burstCapacity: 200
+            - name: CircuitBreaker
+              args:
+                name: sessionCircuitBreaker
+                fallbackUri: forward:/fallback/session-service
+
+        - id: credit-service
+          uri: lb://credit-service
+          predicates:
+            - Path=/api/credits/**,/api/admin/credits/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 100
+                redis-rate-limiter.burstCapacity: 200
+            - name: CircuitBreaker
+              args:
+                name: creditCircuitBreaker
+                fallbackUri: forward:/fallback/credit-service
+
+        - id: mentorship-service
+          uri: lb://mentorship-service
+          predicates:
+            - Path=/api/mentorship/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 100
+                redis-rate-limiter.burstCapacity: 200
+            - name: CircuitBreaker
+              args:
+                name: mentorshipCircuitBreaker
+                fallbackUri: forward:/fallback/mentorship-service
+
+        - id: communication-service-rest
+          uri: lb://communication-service
+          predicates:
+            - Path=/api/chat/**,/api/notifications/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 100
+                redis-rate-limiter.burstCapacity: 200
+            - name: CircuitBreaker
+              args:
+                name: communicationCircuitBreaker
+                fallbackUri: forward:/fallback/communication-service
+
+        - id: communication-service-ws
+          uri: lb:ws://communication-service
+          predicates:
+            - Path=/ws/**
+
+        - id: admin-service
+          uri: lb://admin-service
+          predicates:
+            - Path=/api/admin/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 100
+                redis-rate-limiter.burstCapacity: 200
+            - name: CircuitBreaker
+              args:
+                name: adminCircuitBreaker
+                fallbackUri: forward:/fallback/admin-service
+
+educhain:
+  gateway:
+    security:
+      jwt-enabled: ${GATEWAY_JWT_ENABLED:true}
+      jwks-uri: ${JWKS_URI:http://localhost:8081/api/auth/.well-known/jwks.json}
+      jwks-cache-minutes: 10
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://${EUREKA_HOST:localhost}:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 15s

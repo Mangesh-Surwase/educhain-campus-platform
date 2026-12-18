@@ -1,0 +1,89 @@
+:root {
+  --educhain-navy: #3D4E6D;
+  --educhain-dusk-900: #1E2738;
+  --educhain-dusk-950: #161D2B;
+  --educhain-mist: #7D93B2;
+  --educhain-frost: #D8E2F3;
+  --educhain-champagne: #FDE4BC;
+  --educhain-terracotta: #CB8B59;
+
+  --ec-bg-canvas: #F7F9FC;
+  --ec-bg-surface: rgba(255, 255, 255, 0.88);
+  --ec-bg-elevated: #FFFFFF;
+  --ec-bg-frost: rgba(216, 226, 243, 0.45);
+  --ec-bg-champagne: rgba(253, 228, 188, 0.45);
+  --ec-border: rgba(125, 147, 178, 0.28);
+  --ec-border-strong: rgba(61, 78, 109, 0.26);
+  --ec-text-primary: #161D2B;
+  --ec-text-secondary: #3D4E6D;
+  --ec-text-muted: #5B6E8D;
+  --ec-ring-focus: rgba(125, 147, 178, 0.45);
+  --ec-shimmer-base: rgba(216, 226, 243, 0.55);
+  --ec-shimmer-highlight: rgba(253, 228, 188, 0.75);
+}
+
+.dark,
+[data-theme='dark'] {
+  --ec-bg-canvas: #161D2B;
+  --ec-bg-surface: rgba(30, 39, 56, 0.86);
+  --ec-bg-elevated: #1E2738;
+  --ec-bg-frost: rgba(61, 78, 109, 0.36);
+  --ec-bg-champagne: rgba(253, 228, 188, 0.14);
+  --ec-border: rgba(125, 147, 178, 0.24);
+  --ec-border-strong: rgba(216, 226, 243, 0.22);
+  --ec-text-primary: #F7F9FC;
+  --ec-text-secondary: #D8E2F3;
+  --ec-text-muted: #9EB0C9;
+  --ec-ring-focus: rgba(216, 226, 243, 0.35);
+  --ec-shimmer-base: rgba(61, 78, 109, 0.45);
+  --ec-shimmer-highlight: rgba(253, 228, 188, 0.22);
+}
+
+html {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  color: var(--ec-text-primary);
+  background-color: var(--ec-bg-canvas);
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--ec-bg-canvas);
+  color: var(--ec-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+@keyframes ec-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.ec-skeleton-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    var(--ec-shimmer-base) 0%,
+    var(--ec-shimmer-highlight) 50%,
+    var(--ec-shimmer-base) 100%
+  );
+  background-size: 200% 100%;
+  animation: ec-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ec-skeleton-shimmer {
+    animation: none;
+  }
+}

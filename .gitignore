@@ -1,0 +1,36 @@
+# Compiled / build
+target/
+*.class
+*.jar
+*.war
+*.ear
+logs/
+*.log
+coverage/
+
+# Node / Frontend
+node_modules/
+dist/
+.pnpm-store/
+*.local
+
+# IDE / OS
+.idea/
+*.iml
+*.vscode/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Env & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Reference & Internal Phase Planning Docs
+reference/
+docs/plans/
